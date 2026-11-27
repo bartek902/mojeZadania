@@ -7,11 +7,6 @@ class Book(models.Model):
     published_year = models.IntegerField(verbose_name="Rok wydania")
     is_available = models.BooleanField(default=True, verbose_name="Dostępna")
     
-<<<<<<< HEAD
-    # --- POLA POTRZEBNE DLA ZAPISU W VIEWS.PY ---
-=======
-    # lab5
->>>>>>> 96844415f013ee1982ec6f41d5614b9b8790015a
     category = models.CharField(max_length=50, blank=True, null=True, verbose_name="Kategoria")
     pages = models.IntegerField(default=0, verbose_name="Liczba stron")
 
