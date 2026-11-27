@@ -8,14 +8,18 @@ def index(request):
     return render(request, 'katalog/index.html')
 
 def api_books(request):
-    # Pobranie książek z bazy za pomocą ORM (Lab 5)
-    books = Book.objects.all().order_by('title')[:5]
+    # 1. Pobranie książek i posortowanie
+    books = Book.objects.all().order_by('title')
     
+    # 2. Filtrowanie (musi wykonać się PRZED slice'em [:5])
     available_filter = request.GET.get('available')
     if available_filter == 'true':
         books = books.filter(is_available=True)
     elif available_filter == 'false':
         books = books.filter(is_available=False)
+
+    # 3. Przycięcie wyników na samym końcu
+    books = books[:5]
 
     data = {
         "items": [
