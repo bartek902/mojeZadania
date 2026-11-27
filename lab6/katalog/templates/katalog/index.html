@@ -1,0 +1,194 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Katalog Książek</title>
+    <!-- Zewnętrzny plik CSS zgodnie z wymogami Django -->
+    <link rel="stylesheet" href="{% static 'katalog/style.css' %}">
+</head>
+<body>
+    <h1>Moja Kolekcja Książek</h1>
+    <p>Aplikacja demonstracyjna - API Django i JavaScript fetch()</p>
+    
+    <!-- SEKCJA LAB 6: FORMULARZ DODAWANIA KSIĄŻKI -->
+    <div class="form-container" style="margin-bottom: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 5px;">
+        <h2>Dodaj nową książkę</h2>
+        <form id="book-form">
+            {% csrf_token %}
+            
+            <div style="margin-bottom: 10px;">
+                <label for="title">Tytuł:</label><br>
+                <input type="text" id="title" name="title" required style="width: 100%; max-width: 400px; padding: 5px;">
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label for="author">Autor:</label><br>
+                <input type="text" id="author" name="author" required style="width: 100%; max-width: 400px; padding: 5px;">
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label for="category">Kategoria:</label><br>
+                <input type="text" id="category" name="category" style="width: 100%; max-width: 400px; padding: 5px;">
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label for="published_year">Rok wydania:</label><br>
+                <input type="number" id="published_year" name="published_year" required style="width: 100%; max-width: 400px; padding: 5px;">
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label for="pages">Liczba stron:</label><br>
+                <input type="number" id="pages" name="pages" value="0" style="width: 100%; max-width: 400px; padding: 5px;">
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label>
+                    <input type="checkbox" id="is_available" name="is_available" checked>
+                    Dostępna w bibliotece
+                </label>
+            </div>
+
+            <button type="submit" id="add-btn" style="padding: 8px 15px;">Dodaj książkę</button>
+        </form>
+        <p id="form-message" role="status" style="margin-top: 10px; font-weight: bold;"></p>
+    </div>
+
+    <hr>
+
+    <div class="controls">
+        <label>
+            <input type="checkbox" id="available-filter"> 
+            Pokaż tylko dostępne książki
+        </label>
+        <br><br>
+        <button id="load-btn">Wczytaj dane</button>
+    </div>
+    
+    <!-- Miejsca na komunikaty i wyniki z API -->
+    <div id="status-container" class="status-msg"></div>
+    <div id="results-area"></div>
+
+    <script>
+        const btn = document.getElementById('load-btn');
+        const filter = document.getElementById('available-filter');
+        const statusContainer = document.getElementById('status-container');
+        const resultsArea = document.getElementById('results-area');
+
+        // --- FUNKCJA POBIERANIA DANYCH (GET) ---
+        function loadBooks() {
+            let url = '/api/obiekty/';
+            if (filter.checked) {
+                url += '?available=true';
+            }
+
+            statusContainer.textContent = 'Pobieranie danych z serwera...';
+            statusContainer.className = 'status-msg';
+            resultsArea.innerHTML = '';
+
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Błąd HTTP: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    statusContainer.textContent = '';
+                    const items = data.items;
+                    
+                    if (items.length === 0) {
+                        statusContainer.textContent = 'Brak rekordów spełniających kryteria.';
+                        return;
+                    }
+
+                    items.forEach(book => {
+                        const card = document.createElement('div');
+                        card.className = 'book-card';
+                        
+                        const title = document.createElement('h3');
+                        title.textContent = `${book.title} (${book.published_year})`;
+                        
+                        const author = document.createElement('p');
+                        author.textContent = `Autor: ${book.author}`;
+
+                        // Dodane nowe pola z Lab 5
+                        const details = document.createElement('p');
+                        details.textContent = `Kategoria: ${book.category || 'Brak'} | Stron: ${book.pages || 0}`;
+                        
+                        const availability = document.createElement('p');
+                        availability.textContent = book.is_available ? '✔ Dostępna' : '✘ Wypożyczona';
+                        availability.className = book.is_available ? 'badge-true' : 'badge-false';
+                        
+                        card.appendChild(title);
+                        card.appendChild(author);
+                        card.appendChild(details);
+                        card.appendChild(availability);
+                        resultsArea.appendChild(card);
+                    });
+                })
+                .catch(error => {
+                    statusContainer.textContent = 'Wystąpił błąd podczas pobierania danych.';
+                    statusContainer.className = 'status-msg error-msg';
+                    console.error('Fetch error:', error);
+                });
+        }
+
+        btn.addEventListener('click', loadBooks);
+
+        // --- OBSŁUGA FORMULARZA LAB 6 (POST PRZEZ FETCH) ---
+        const bookForm = document.getElementById('book-form');
+        const formMessage = document.getElementById('form-message');
+
+        bookForm.addEventListener('submit', async (event) => {
+            event.preventDefault(); // Zablokowanie przeładowania strony
+
+            formMessage.textContent = 'Wysyłanie danych...';
+            formMessage.style.color = 'black';
+
+            // Odczytanie tokena CSRF z ukrytego pola formularza
+            const csrfToken = bookForm.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            // Przygotowanie danych w formacie JSON
+            const payload = {
+                title: bookForm.title.value,
+                author: bookForm.author.value,
+                category: bookForm.category.value,
+                published_year: parseInt(bookForm.published_year.value),
+                pages: parseInt(bookForm.pages.value) || 0,
+                is_available: bookForm.is_available.checked
+            };
+
+            try {
+                const response = await fetch('/api/obiekty/dodaj/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Nie udało się dodać książki.');
+                }
+
+                // Sukces: zielony komunikat, wyczyszczenie formularza i bezprzeładowaniowy odczyt listy
+                formMessage.textContent = result.message || 'Książka została dodana!';
+                formMessage.style.color = 'green';
+                bookForm.reset();
+                
+                // Odświeżenie listy bez ponownego ładowania całej strony
+                loadBooks();
+
+            } catch (error) {
+                // Błąd walidacji lub serwera
+                formMessage.textContent = `Błąd: ${error.message}`;
+                formMessage.style.color = 'red';
+            }
+        });
+    </script>
+</body>
+</html>

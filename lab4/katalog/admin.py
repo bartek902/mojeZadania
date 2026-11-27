@@ -3,7 +3,6 @@ from .models import Book
 
 @admin.register(Book)
 class BookAdmin(admin.ModelAdmin):
-    
-    list_display = ('title', 'author', 'category', 'pages', 'is_available')
-    
-    list_filter = ('is_available', 'category')
+    list_display = ('title', 'author', 'published_year', 'is_available')
+    list_filter = ('is_available',)
+    search_fields = ('title', 'author')
