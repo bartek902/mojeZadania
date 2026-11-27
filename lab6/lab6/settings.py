@@ -50,7 +50,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "lab4.urls"
+ROOT_URLCONF = "lab6.urls"
 
 TEMPLATES = [
     {
@@ -67,7 +67,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "lab4.wsgi.application"
+WSGI_APPLICATION = "lab6.wsgi.application"
 
 
 # Database
