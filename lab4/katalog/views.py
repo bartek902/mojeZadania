@@ -8,26 +8,45 @@ def index(request):
     return render(request, 'katalog/index.html')
 
 def api_books(request):
+<<<<<<< HEAD
     books = Book.objects.all().order_by('title')[:5]
+=======
+    
+    books = Book.objects.filter(pages__gte=0) 
+    
+>>>>>>> 96844415f013ee1982ec6f41d5614b9b8790015a
     available_filter = request.GET.get('available')
     if available_filter == 'true':
         books = books.filter(is_available=True)
     elif available_filter == 'false':
         books = books.filter(is_available=False)
 
+<<<<<<< HEAD
+=======
+    books = books.order_by('title')
+
+    books = books[:5]
+
+>>>>>>> 96844415f013ee1982ec6f41d5614b9b8790015a
     data = {
         "items": [
             {
                 "id": book.id,
                 "title": book.title,
                 "author": book.author,
+<<<<<<< HEAD
                 "category": book.category,
                 "pages": book.pages,
+=======
+                "category": book.category,      
+                "pages": book.pages,          
+>>>>>>> 96844415f013ee1982ec6f41d5614b9b8790015a
                 "published_year": book.published_year,
                 "is_available": book.is_available
             } for book in books
         ]
     }
+<<<<<<< HEAD
     return JsonResponse(data)
 
 # --- NOWY WIDOK DLA LAB 6: OBSŁUGA HTTP POST ---
@@ -86,3 +105,6 @@ def add_book(request):
             "is_available": book.is_available
         }
     }, status=201)
+=======
+    return JsonResponse(data)       
+>>>>>>> 96844415f013ee1982ec6f41d5614b9b8790015a
